@@ -11,7 +11,7 @@ if [ "$EVENT_TYPE" = "tool_start" ]; then
   TOOL_INPUT=$(echo "$INPUT" | python3 -c "import sys,json; d=json.load(sys.stdin); inp=d.get('tool_input',{}); print(inp.get('description',inp.get('command',inp.get('pattern',inp.get('prompt','working...'))))[:80])" 2>/dev/null || echo "working...")
 
   # Check if this is a Task tool (agent spawn)
-  if [ "$TOOL_NAME" = "Task" ]; then
+  if [ "$TOOL_NAME" = "Task" ] || [ "$TOOL_NAME" = "Agent" ]; then
     AGENT_NAME=$(echo "$INPUT" | python3 -c "
 import sys,json,re
 d=json.load(sys.stdin)
@@ -115,7 +115,7 @@ print(re.sub(r'[^a-zA-Z0-9 _-]','',o)[:30])
 elif [ "$EVENT_TYPE" = "tool_end" ]; then
   TOOL_NAME=$(echo "$INPUT" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('tool_name','unknown'))" 2>/dev/null || echo "unknown")
 
-  if [ "$TOOL_NAME" = "Task" ]; then
+  if [ "$TOOL_NAME" = "Task" ] || [ "$TOOL_NAME" = "Agent" ]; then
     # Don't emit agent_complete on tool_end — background agents keep running
     # after the Task tool returns. agent_complete is sent via teammate_terminated
     # system messages or explicit shutdown instead.

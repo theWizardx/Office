@@ -40,9 +40,11 @@ function createCard(node) {
   const identity = document.createElement('div');
   identity.className = 'org-card-identity';
   identity.innerHTML = `
-    <h3 class="org-card-name">${node.name}</h3>
-    <p class="org-card-role">${node.title}</p>
+    <h3 class="org-card-name"></h3>
+    <p class="org-card-role"></p>
   `;
+  identity.querySelector('.org-card-name').textContent = node.name;
+  identity.querySelector('.org-card-role').textContent = node.title;
 
   const statusDot = document.createElement('span');
   statusDot.className = `org-status-dot ${node.status}`;

@@ -8,11 +8,16 @@ const { WebSocketServer } = require("ws");
 const PORT = 7777;
 
 const app = express();
+
+// Local only: reject foreign Host (DNS rebinding) and foreign Origin.
+const HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
+const isLocal = (h) => HOSTS.has(h.host) && (!h.origin || HOSTS.has(h.origin.replace(/^http:\/\//, "")));
+app.use((req, res, next) => (isLocal(req.headers) ? next() : res.status(403).end()));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server });
+const wss = new WebSocketServer({ server, verifyClient: ({ req }) => isLocal(req.headers) });
 
 const clients = new Set();
 const activeAgents = new Map();
@@ -462,6 +467,10 @@ app.get("/api/memory/lines", (req, res) => {
   }
 });
 
+// Only Claude memory files may be read or written (not settings or credentials).
+const MEMORY_FILE = /^\.claude\/(CLAUDE\.md|projects\/[^/]+\/(CLAUDE\.md|memory\/[^/]+\.md))$/;
+const isMemoryFile = (p) => MEMORY_FILE.test(p.split(path.sep).join("/"));
+
 app.get("/api/memory/file", (req, res) => {
   try {
     const relPath = req.query.path;
@@ -476,6 +485,10 @@ app.get("/api/memory/file", (req, res) => {
     }
     if (normalized.includes("..")) {
       return res.status(403).json({ error: "Directory traversal not allowed" });
+    }
+
+    if (!isMemoryFile(normalized)) {
+      return res.status(403).json({ error: "Only memory files are allowed" });
     }
 
     const fullPath = path.join(os.homedir(), normalized);
@@ -511,6 +524,10 @@ app.post("/api/memory/file", (req, res) => {
     }
     if (normalized.includes("..")) {
       return res.status(403).json({ error: "Directory traversal not allowed" });
+    }
+
+    if (!isMemoryFile(normalized)) {
+      return res.status(403).json({ error: "Only memory files are allowed" });
     }
 
     const fullPath = path.join(os.homedir(), normalized);
@@ -561,6 +578,6 @@ app.get("/api/memory/claude-md", (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, "127.0.0.1", () => {
   console.log(`Claude Office Visualizer running on http://localhost:${PORT}`);
 });
